@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Actualizar notas</title>
+<style>
+  :root {
+    --fondo: #f4f6f9; --tarjeta: #fff; --texto: #1c2430; --suave: #5d6878; --borde: #dde3ea;
+    --primario: #1f4e8c; --primario-oscuro: #163a69;
+    --ok: #1d7a46; --ok-fondo: #e6f4ec; --alerta: #9a5b00; --alerta-fondo: #fff3dc;
+    --error: #b3261e; --error-fondo: #fdecea;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--fondo); color: var(--texto); line-height: 1.45; }
+  header { background: var(--primario); color: #fff; padding: 22px 16px 26px; }
+  header .contenedor { max-width: 960px; margin: 0 auto; }
+  header h1 { margin: 0 0 4px; font-size: 1.35rem; }
+  header p { margin: 0; opacity: .88; }
+  main { max-width: 960px; margin: -14px auto 40px; padding: 0 12px; }
+  .tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px;
+             padding: 18px; margin-bottom: 14px; }
+  h2 { font-size: 1.05rem; margin: 0 0 10px; display: flex; gap: 10px; align-items: center; }
+  .num-paso { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+              background: var(--primario); color: #fff; font-size: .9rem; flex: none; }
+  p, li { font-size: .95rem; }
+  .suave { color: var(--suave); }
+  .archivo { display: block; border: 2px dashed #b9c3cf; border-radius: 10px; padding: 14px;
+             margin: 10px 0; cursor: pointer; background: #fafbfd; }
+  .archivo:hover { border-color: var(--primario); }
+  .archivo b { display: block; }
+  .archivo input { margin-top: 8px; max-width: 100%; }
+  .archivo.listo { border-style: solid; border-color: var(--ok); background: var(--ok-fondo); }
+  button, .boton { display: inline-block; padding: 11px 18px; font-size: 1rem; font-weight: 600;
+           color: #fff; background: var(--primario); border: 0; border-radius: 8px; cursor: pointer;
+           text-decoration: none; }
+  button:hover, .boton:hover { background: var(--primario-oscuro); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  .mensaje { padding: 10px 12px; border-radius: 8px; margin-top: 12px; font-size: .95rem; }
+  .mensaje.error { background: var(--error-fondo); color: var(--error); }
+  .mensaje.alerta { background: var(--alerta-fondo); color: var(--alerta); }
+  .mensaje.ok { background: var(--ok-fondo); color: var(--ok); }
+  .mensaje ul { margin: 6px 0 0; padding-left: 20px; }
+  .oculto { display: none !important; }
+  .tabla-scroll { overflow-x: auto; max-height: 460px; overflow-y: auto; border: 1px solid var(--borde); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--borde); vertical-align: top; }
+  th { position: sticky; top: 0; background: #f0f3f7; font-size: .78rem; text-transform: uppercase; color: var(--suave); }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .pend { color: var(--alerta); font-size: .85rem; }
+  progress { width: 100%; height: 10px; margin-top: 10px; }
+  ol.pasos { padding-left: 20px; }
+  ol.pasos li { margin-bottom: 6px; }
+  code { background: #eef2f6; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="contenedor">
+    <h1>Actualizar notas</h1>
+    <p>Genera el archivo de calificaciones a partir de tu Excel y publícalo.</p>
+  </div>
+</header>
+
+<main>
+  <section class="tarjeta">
+    <p style="margin-top:0"><b>Tus archivos no salen de esta computadora.</b> La página los lee aquí mismo,
+      cifra cada ficha con la cédula y el correo de cada estudiante y te entrega un solo archivo,
+      <code>datos.json</code>, que es lo único que se publica.</p>
+    <p class="suave" style="margin-bottom:0">Antes de empezar, actualiza las notas en tu Excel y <b>guárdalo desde Excel</b>
+      (así quedan calculadas las fórmulas).</p>
+  </section>
+
+  <section class="tarjeta">
+    <h2><span class="num-paso">1</span> Elige tus archivos</h2>
+    <label class="archivo" id="caja-notas">
+      <b>Excel de calificaciones</b>
+      <span class="suave">Ej. Calificaciones_DLA.xlsx: el mismo donde llevas las notas.</span><br>
+      <input type="file" id="archivo-notas" accept=".xlsx">
+    </label>
+    <label class="archivo" id="caja-estudiantes">
+      <b>Lista de estudiantes (correos y semestral)</b>
+      <span class="suave">Excel o CSV con columnas CEDULA, EMAIL, PARTE 1, PARTE 2, PARTE 3 y PUNTOS DEL TALLER.</span><br>
+      <input type="file" id="archivo-estudiantes" accept=".xlsx,.csv,.txt">
+    </label>
+    <button id="btn-generar" disabled>Generar y revisar</button>
+    <div id="error" class="mensaje error oculto" role="alert"></div>
+    <progress id="progreso" class="oculto" value="0" max="1"></progress>
+  </section>
+
+  <section class="tarjeta oculto" id="paso-revisar">
+    <h2><span class="num-paso">2</span> Revisa antes de publicar</h2>
+    <div id="avisos"></div>
+    <p class="suave">Así verá cada estudiante su resultado. Compara con tu Excel.</p>
+    <div class="tabla-scroll">
+      <table>
+        <thead><tr><th>Estudiante</th><th class="num">Nota</th><th>Letra</th><th>Estado</th><th class="num">Semestral</th><th>Actividades pendientes</th></tr></thead>
+        <tbody id="tabla-resumen"></tbody>
+      </table>
+    </div>
+    <p style="margin-bottom:0"><button id="btn-descargar">Descargar datos.json</button></p>
+  </section>
+
+  <section class="tarjeta oculto" id="paso-publicar">
+    <h2><span class="num-paso">3</span> Publica en GitHub</h2>
+    <ol class="pasos">
+      <li>Abre <a class="boton" style="padding:4px 10px;font-size:.9rem" href="https://github.com/mxgc96/notasWebApp/upload/main" target="_blank" rel="noopener">Subir archivo a GitHub</a>
+        (inicia sesión si te lo pide).</li>
+      <li>Arrastra el <code>datos.json</code> que acabas de descargar (búscalo en tu carpeta de Descargas).
+        Si el navegador lo guardó como <code>datos (1).json</code>, cámbiale el nombre a <code>datos.json</code> antes de subirlo.</li>
+      <li>Abajo, en el mensaje, escribe algo como “Actualizar notas” y pulsa <b>Commit changes</b>.</li>
+      <li>En 1 o 2 minutos los estudiantes verán las notas nuevas en
+        <a href="./" target="_blank" rel="noopener">la página de consulta</a>.</li>
+    </ol>
+  </section>
+</main>
+
+<script type="module">
+import { leerExcel, leerTablaEstudiantes, construirFichas, cifrarFichas } from "./js/generador.js";
+
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+let resultado = null;
+
+function actualizarBoton() {
+  for (const [input, caja] of [["archivo-notas", "caja-notas"], ["archivo-estudiantes", "caja-estudiantes"]]) {
+    $(caja).classList.toggle("listo", $(input).files.length > 0);
+  }
+  $("btn-generar").disabled = !($("archivo-notas").files.length && $("archivo-estudiantes").files.length);
+  $("paso-revisar").classList.add("oculto");
+  $("paso-publicar").classList.add("oculto");
+  $("error").classList.add("oculto");
+}
+$("archivo-notas").addEventListener("change", actualizarBoton);
+$("archivo-estudiantes").addEventListener("change", actualizarBoton);
+
+$("btn-generar").addEventListener("click", async () => {
+  const boton = $("btn-generar");
+  boton.disabled = true;
+  boton.textContent = "Generando…";
+  $("error").classList.add("oculto");
+  const progreso = $("progreso");
+  try {
+    const notas = $("archivo-notas").files[0];
+    const lista = $("archivo-estudiantes").files[0];
+    const libro = await leerExcel(await notas.arrayBuffer());
+    const estudiantes = await leerTablaEstudiantes(await lista.arrayBuffer(), lista.name);
+    const { curso, fichas, resumen, avisos } = construirFichas(libro, estudiantes);
+    progreso.classList.remove("oculto");
+    const datos = await cifrarFichas(curso, fichas, (hechas, total) => { progreso.max = total; progreso.value = hechas; });
+    resultado = { datos, resumen, avisos };
+    mostrarRevision();
+  } catch (e) {
+    console.error(e);
+    $("error").textContent = e.message || "No se pudo leer el archivo.";
+    $("error").classList.remove("oculto");
+  } finally {
+    progreso.classList.add("oculto");
+    boton.disabled = false;
+    boton.textContent = "Generar y revisar";
+  }
+});
+
+function mostrarRevision() {
+  const { datos, resumen, avisos } = resultado;
+  const c = datos.curso;
+  const conPendientes = resumen.filter((r) => r.pendientes.length).length;
+  $("avisos").innerHTML = `
+    <div class="mensaje ok">${resumen.length} fichas listas · ${esc(c.asignatura)} · Grupo ${esc(c.grupo)}${conPendientes ? ` · ${conPendientes} estudiante(s) con actividades pendientes` : ""}</div>
+    ${avisos.length ? `<div class="mensaje alerta"><b>Revisa:</b><ul>${avisos.map((a) => `<li>${esc(a)}</li>`).join("")}</ul></div>` : ""}`;
+  $("tabla-resumen").innerHTML = resumen.map((r) => `
+    <tr>
+      <td>${esc(r.nombre)}</td>
+      <td class="num">${r.nota ?? "—"}</td>
+      <td>${esc(r.letra || "—")}</td>
+      <td>${esc(r.estado)}</td>
+      <td class="num">${r.semestral ?? "—"}</td>
+      <td class="pend">${r.pendientes.map(esc).join("<br>")}</td>
+    </tr>`).join("");
+  $("paso-revisar").classList.remove("oculto");
+  $("paso-revisar").scrollIntoView({ behavior: "smooth" });
+}
+
+$("btn-descargar").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(resultado.datos, null, 1) + "\n"], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "datos.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  $("paso-publicar").classList.remove("oculto");
+  $("paso-publicar").scrollIntoView({ behavior: "smooth" });
+});
+</script>
+</body>
+</html>

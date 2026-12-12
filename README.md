@@ -19,26 +19,31 @@ el desglose del examen semestral.
 
 ## Actualizar las notas
 
-1. Guarda el Excel desde Excel (para que las fórmulas queden calculadas) y cópialo como
-   `privado/Calificaciones_DLA.xlsx`.
-2. Revisa los archivos de apoyo en `privado/`:
-   - `correos.csv` → `CEDULA,NOMBRE,EMAIL`
-   - `semestral.csv` (opcional) → `CEDULA,PARTE1,PARTE2,PARTE3,TALLER`
-     (Parte 1 = 30, Parte 2 = 10, Parte 3 = 60, Taller = 20 adicionales; el total no pasa de 100).
-3. Genera los datos cifrados:
+1. Actualiza las notas en tu Excel y **guárdalo desde Excel** (así quedan calculadas las fórmulas).
+2. Abre **https://mxgc96.github.io/notasWebApp/actualizar.html** y elige dos archivos:
+   - el Excel de calificaciones;
+   - la lista de estudiantes (`.xlsx` o `.csv`) con las columnas `CEDULA`, `EMAIL`, `PARTE 1`,
+     `PARTE 2`, `PARTE 3` y `PUNTOS DEL TALLER` (Parte 1 = 30, Parte 2 = 10, Parte 3 = 60,
+     taller = 20 adicionales; el total no pasa de 100).
+3. Revisa el resumen y los avisos, y pulsa **Descargar datos.json**.
+4. Súbelo en https://github.com/mxgc96/notasWebApp/upload/main (arrastrar y *Commit changes*).
+   Los estudiantes ven las notas nuevas en uno o dos minutos.
 
-   ```bash
-   pip install openpyxl cryptography
-   python3 scripts/generar_datos.py
-   ```
+Los archivos se procesan dentro del navegador: no se envían a ningún servidor.
 
-4. Sube `datos.json` a la rama `main`. GitHub Pages publica el cambio en uno o dos minutos.
+También se puede generar desde la terminal (Node 18 o superior, sin instalar nada más):
+
+```bash
+node scripts/generar_datos.mjs privado/Calificaciones_DLA.xlsx privado/estudiantes.xlsx
+```
 
 ## Archivos
 
 | Archivo | Qué es |
 | --- | --- |
-| `index.html` | La página de consulta (HTML, CSS y JavaScript en un solo archivo). |
-| `datos.json` | Fichas cifradas, generadas por el script. |
-| `scripts/generar_datos.py` | Lee el Excel y genera `datos.json`. |
+| `index.html` | Página de consulta para los estudiantes. |
+| `actualizar.html` | Página del profesor para generar `datos.json` desde el Excel. |
+| `datos.json` | Fichas cifradas que lee la página de consulta. |
+| `js/generador.js` | Lógica compartida: lee el Excel, arma las fichas y las cifra. |
+| `scripts/generar_datos.mjs` | Lo mismo que `actualizar.html`, desde la terminal. |
 | `privado/` | Excel y listas con datos personales. **No se sube.** |
