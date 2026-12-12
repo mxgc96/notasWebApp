@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Consulta de calificaciones</title>
+<style>
+  :root {
+    --fondo: #f4f6f9;
+    --tarjeta: #ffffff;
+    --texto: #1c2430;
+    --suave: #5d6878;
+    --borde: #dde3ea;
+    --primario: #1f4e8c;
+    --primario-oscuro: #163a69;
+    --ok: #1d7a46;
+    --ok-fondo: #e6f4ec;
+    --alerta: #9a5b00;
+    --alerta-fondo: #fff3dc;
+    --error: #b3261e;
+    --error-fondo: #fdecea;
+    --radio: 12px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--fondo);
+    color: var(--texto);
+    line-height: 1.45;
+  }
+  header {
+    background: var(--primario);
+    color: #fff;
+    padding: 22px 16px 26px;
+  }
+  header .contenedor { max-width: 880px; margin: 0 auto; }
+  header h1 { margin: 0 0 4px; font-size: 1.35rem; font-weight: 650; }
+  header p { margin: 0; opacity: .88; font-size: .95rem; }
+  main { max-width: 880px; margin: -14px auto 40px; padding: 0 12px; }
+  .tarjeta {
+    background: var(--tarjeta);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    padding: 18px;
+    margin-bottom: 14px;
+  }
+  h2 { font-size: 1.05rem; margin: 0 0 12px; }
+  label { display: block; font-weight: 600; margin: 12px 0 6px; font-size: .95rem; }
+  input {
+    width: 100%;
+    padding: 11px 12px;
+    font-size: 1rem;
+    border: 1px solid #b9c3cf;
+    border-radius: 8px;
+    background: #fff;
+    color: var(--texto);
+  }
+  input:focus { outline: 3px solid #a9c4ea; border-color: var(--primario); }
+  .ayuda { font-size: .85rem; color: var(--suave); margin-top: 4px; }
+  button {
+    margin-top: 16px;
+    width: 100%;
+    padding: 12px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #fff;
+    background: var(--primario);
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  button:hover { background: var(--primario-oscuro); }
+  button:disabled { opacity: .6; cursor: wait; }
+  button.secundario {
+    background: transparent;
+    color: var(--primario);
+    border: 1px solid var(--primario);
+    width: auto;
+    padding: 8px 14px;
+    margin: 0;
+  }
+  .mensaje { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: .95rem; }
+  .mensaje.error { background: var(--error-fondo); color: var(--error); }
+  .oculto { display: none !important; }
+
+  .cabecera-ficha { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .cabecera-ficha h2 { margin: 0; font-size: 1.2rem; }
+  .cabecera-ficha p { margin: 2px 0 0; color: var(--suave); font-size: .9rem; }
+
+  .resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .dato {
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+    padding: 12px;
+    background: #fafbfd;
+  }
+  .dato .etiqueta { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); }
+  .dato .valor { font-size: 1.8rem; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .dato .nota-al-pie { font-size: .82rem; color: var(--suave); }
+  .dato.destacado { background: var(--primario); border-color: var(--primario); color: #fff; }
+  .dato.destacado .etiqueta, .dato.destacado .nota-al-pie { color: rgba(255,255,255,.85); }
+
+  .aviso { padding: 10px 12px; border-radius: 8px; font-size: .92rem; margin-top: 12px; }
+  .aviso.info { background: var(--alerta-fondo); color: var(--alerta); }
+
+  .tabla-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--borde); vertical-align: top; }
+  th { font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; color: var(--suave); font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.total td { font-weight: 700; border-top: 2px solid var(--borde); }
+
+  .barra { height: 6px; background: #e8edf3; border-radius: 4px; margin-top: 5px; overflow: hidden; }
+  .barra > span { display: block; height: 100%; background: var(--primario); }
+
+  .chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+  .chip.ok { background: var(--ok-fondo); color: var(--ok); }
+  .chip.pend { background: var(--alerta-fondo); color: var(--alerta); }
+  .chip.ne { background: var(--error-fondo); color: var(--error); }
+
+  .sesiones { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }
+  .sesion { border: 1px solid var(--borde); border-radius: 8px; padding: 6px; text-align: center; font-size: .8rem; }
+  .sesion b { display: block; font-size: .95rem; }
+  .sesion.A { background: var(--ok-fondo); }
+  .sesion.F { background: var(--error-fondo); }
+  .sesion.T, .sesion.J { background: var(--alerta-fondo); }
+  .leyenda { font-size: .82rem; color: var(--suave); margin-top: 8px; }
+
+  footer { text-align: center; color: var(--suave); font-size: .82rem; padding: 0 16px 30px; }
+
+  @media (max-width: 560px) {
+    .ocultar-movil { display: none; }
+    .dato .valor { font-size: 1.5rem; }
+  }
+  @media print {
+    header, #formulario, .no-imprimir, footer { display: none !important; }
+    main { margin: 0; }
+    .tarjeta { border: 0; padding: 0 0 12px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="contenedor">
+    <h1 id="titulo-curso">Consulta de calificaciones</h1>
+    <p id="subtitulo-curso">Cargando…</p>
+  </div>
+</header>
+
+<main>
+  <section class="tarjeta" id="formulario">
+    <h2>Consulta tu calificación</h2>
+    <form id="form-consulta" autocomplete="off">
+      <label for="cedula">Cédula</label>
+      <input id="cedula" name="cedula" inputmode="text" placeholder="Ej. 8-123-4567" required>
+      <div class="ayuda">Con o sin ceros: 08-0123-004567 y 8-123-4567 valen igual.</div>
+
+      <label for="correo">Correo institucional UTP</label>
+      <input id="correo" name="correo" type="text" inputmode="email" placeholder="nombre.apellido@utp.ac.pa" required>
+      <div class="ayuda">El mismo correo con el que entras a Teams.</div>
+
+      <button type="submit" id="btn-consultar">Consultar</button>
+      <div id="mensaje" class="mensaje error oculto" role="alert"></div>
+    </form>
+  </section>
+
+  <div id="ficha" class="oculto" aria-live="polite"></div>
+</main>
+
+<footer id="pie"></footer>
+
+<script>
+"use strict";
+
+let DATOS = null;
+
+const $ = (id) => document.getElementById(id);
+
+function esc(valor) {
+  return String(valor ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[c]);
+}
+
+function fmt(n, dec = 2) {
+  if (n === null || n === undefined || n === "") return "—";
+  if (typeof n !== "number") return esc(n);
+  return Number.isInteger(n) ? String(n) : n.toFixed(dec).replace(/\.?0+$/, "");
+}
+
+function pct(n) {
+  return (n === null || n === undefined) ? "—" : (n * 100).toFixed(1).replace(/\.0$/, "") + "%";
+}
+
+function fechaLarga(iso) {
+  const [a, m, d] = iso.split("-").map(Number);
+  return new Date(a, m - 1, d).toLocaleDateString("es-PA", { day: "numeric", month: "short" });
+}
+
+// --- Debe coincidir con scripts/generar_datos.py --------------------------
+function normalizarCedula(texto) {
+  return texto.trim().toUpperCase().split(/[\s-]+/).filter(Boolean)
+    .map((p) => /^\d+$/.test(p) ? (p.replace(/^0+/, "") || "0") : p)
+    .join("-");
+}
+
+function normalizarCorreo(texto) {
+  let c = texto.trim().toLowerCase();
+  if (c && !c.includes("@")) c += "@utp.ac.pa";
+  return c;
+}
+
+const b64aBytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+const aHex = (buf) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+
+async function buscarFicha(cedula, correo) {
+  const secreto = new TextEncoder().encode(normalizarCedula(cedula) + "|" + normalizarCorreo(correo));
+  const base = await crypto.subtle.importKey("raw", secreto, "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt: b64aBytes(DATOS.kdf.sal), iterations: DATOS.kdf.iteraciones },
+    base, 512);
+  const clave = bits.slice(0, 32);
+  const id = aHex(await crypto.subtle.digest("SHA-256", bits.slice(32))).slice(0, 32);
+  const registro = DATOS.registros[id];
+  if (!registro) return null;
+  const claveAes = await crypto.subtle.importKey("raw", clave, "AES-GCM", false, ["decrypt"]);
+  const plano = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: b64aBytes(registro.iv) }, claveAes, b64aBytes(registro.datos));
+  return JSON.parse(new TextDecoder().decode(plano));
+}
+// ---------------------------------------------------------------------------
+
+function chipEstado(estado) {
+  const clase = estado === "Calificado" ? "ok" : estado === "No entregado" ? "ne" : "pend";
+  return `<span class="chip ${clase}">${esc(estado)}</span>`;
+}
+
+function render(f) {
+  const especial = f.letraEspecial;
+  const tieneNota = typeof f.notaFinal === "number";
+
+  let destacado;
+  if (especial) {
+    destacado = `
+      <div class="dato destacado">
+        <div class="etiqueta">Calificación final</div>
+        <div class="valor">${esc(especial.letra)}</div>
+        <div class="nota-al-pie">${esc(especial.descripcion)}</div>
+      </div>`;
+  } else {
+    destacado = `
+      <div class="dato destacado">
+        <div class="etiqueta">Nota final</div>
+        <div class="valor">${tieneNota ? fmt(f.notaFinal) : "—"}</div>
+        <div class="nota-al-pie">${tieneNota ? "de 100 puntos" : esc(f.estado || "Aún no publicada")}</div>
+      </div>
+      <div class="dato">
+        <div class="etiqueta">Letra</div>
+        <div class="valor">${esc(f.letraFinal || "—")}</div>
+        <div class="nota-al-pie">${tieneNota ? "Nota académica" : ""}</div>
+      </div>`;
+  }
+
+  const a = f.asistencia || {};
+  const resumen = `
+    <div class="resumen">
+      ${destacado}
+      <div class="dato">
+        <div class="etiqueta">Acumulado</div>
+        <div class="valor">${fmt(f.acumulado)}</div>
+        <div class="nota-al-pie">puntos sumados</div>
+      </div>
+      <div class="dato">
+        <div class="etiqueta">Asistencia</div>
+        <div class="valor">${pct(a.porcentaje)}</div>
+        <div class="nota-al-pie">${fmt(a.faltas)} faltas · ${fmt(a.tardanzas)} tard. · ${fmt(a.justificadas)} justif.</div>
+      </div>
+    </div>
+    ${f.pendientes > 0 ? `<div class="aviso info">Tienes ${f.pendientes} actividad(es) aún sin calificar; tu nota puede cambiar.</div>` : ""}
+    ${f.observacion ? `<div class="aviso info"><b>Observación del profesor:</b> ${esc(f.observacion)}</div>` : ""}`;
+
+  const filasCat = f.categorias.map((c) => {
+    const avance = c.posibles > 0 ? Math.max(0, Math.min(100, c.puntos / c.posibles * 100)) : 0;
+    return `<tr>
+      <td>${esc(c.nombre)}<div class="barra"><span style="width:${avance.toFixed(1)}%"></span></div></td>
+      <td class="num">${fmt(c.peso * 100)}%</td>
+      <td class="num">${fmt(c.puntos)} / ${fmt(c.posibles)}</td>
+      <td class="num ocultar-movil">${c.promedio === null ? "Sin notas" : fmt(c.promedio)}</td>
+    </tr>`;
+  }).join("");
+  const totalPuntos = f.categorias.reduce((s, c) => s + (c.puntos || 0), 0);
+  const categorias = `
+    <section class="tarjeta">
+      <h2>Rendimiento por categoría</h2>
+      <div class="tabla-scroll"><table>
+        <thead><tr><th>Categoría</th><th class="num">Peso</th><th class="num">Puntos</th><th class="num ocultar-movil">Promedio /100</th></tr></thead>
+        <tbody>${filasCat}
+          <tr class="total"><td>Total</td><td class="num">100%</td><td class="num">${fmt(totalPuntos)} / 100</td><td class="ocultar-movil"></td></tr>
+        </tbody>
+      </table></div>
+      <p class="leyenda">Puntos = lo que aporta cada categoría a tu nota final. Promedio = tu promedio en esa categoría sobre 100.</p>
+    </section>`;
+
+  let semestral = "";
+  if (f.semestral) {
+    const s = f.semestral;
+    const filas = s.partes.map((p) => `
+      <tr><td>${esc(p.nombre)}</td><td class="num">${fmt(p.puntos)} / ${fmt(p.maximo)}</td></tr>`).join("");
+    semestral = `
+      <section class="tarjeta">
+        <h2>Desglose del examen semestral</h2>
+        <div class="tabla-scroll"><table>
+          <thead><tr><th>Parte</th><th class="num">Puntos</th></tr></thead>
+          <tbody>${filas}
+            <tr><td>Puntos del taller (adicionales)</td><td class="num">${fmt(s.taller.puntos)} / ${fmt(s.taller.maximo)}</td></tr>
+            <tr class="total"><td>Nota del semestral</td><td class="num">${fmt(s.total)} / 100</td></tr>
+          </tbody>
+        </table></div>
+        <p class="leyenda">Los puntos del taller se suman al examen, sin pasar de 100.</p>
+      </section>`;
+  }
+
+  const filasAct = f.actividades.map((x) => `
+    <tr>
+      <td>${esc(x.nombre)}<div class="ayuda">${esc(x.categoria)}${x.fecha ? " · " + esc(x.fecha) : ""}</div></td>
+      <td class="num">${x.puntos === null ? "—" : fmt(x.puntos)} / ${fmt(x.maximo)}</td>
+      <td>${chipEstado(x.estado)}</td>
+    </tr>`).join("");
+  const actividades = `
+    <section class="tarjeta">
+      <h2>Detalle de actividades</h2>
+      <div class="tabla-scroll"><table>
+        <thead><tr><th>Actividad</th><th class="num">Puntos</th><th>Estado</th></tr></thead>
+        <tbody>${filasAct}</tbody>
+      </table></div>
+      <p class="leyenda">NE = no entregado (vale 0). Pendiente = aún sin calificar.</p>
+    </section>`;
+
+  const nombresReg = { A: "Presente", F: "Falta", T: "Tardanza", J: "Justif." };
+  const sesiones = (a.registro || []).map(([fecha, r]) => `
+    <div class="sesion ${esc(r)}"><b>${esc(r || "·")}</b>${esc(fechaLarga(fecha))}</div>`).join("");
+  const asistencia = `
+    <section class="tarjeta">
+      <h2>Asistencia</h2>
+      <div class="resumen" style="margin-bottom:12px">
+        <div class="dato"><div class="etiqueta">Sesiones</div><div class="valor">${fmt(a.sesiones)}</div></div>
+        <div class="dato"><div class="etiqueta">Presentes</div><div class="valor">${fmt(a.presentes)}</div></div>
+        <div class="dato"><div class="etiqueta">Faltas</div><div class="valor">${fmt(a.faltas)}</div></div>
+        <div class="dato"><div class="etiqueta">% ausencias</div><div class="valor">${pct(a.ausencias)}</div></div>
+      </div>
+      <div class="sesiones">${sesiones}</div>
+      <p class="leyenda">${Object.entries(nombresReg).map(([k, v]) => `${k} = ${v}`).join(" · ")}. Las justificadas no cuentan como ausencia.</p>
+    </section>`;
+
+  const curso = DATOS.curso;
+  $("ficha").innerHTML = `
+    <section class="tarjeta">
+      <div class="cabecera-ficha">
+        <div>
+          <h2>${esc(f.nombre)}</h2>
+          <p>${esc(curso.asignatura)} · Grupo ${esc(curso.grupo)} · Semestre ${esc(curso.semestre)}</p>
+        </div>
+        <div class="no-imprimir" style="display:flex;gap:8px">
+          <button class="secundario" type="button" onclick="window.print()">Imprimir</button>
+          <button class="secundario" type="button" id="btn-salir">Salir</button>
+        </div>
+      </div>
+      <div style="margin-top:14px">${resumen}</div>
+    </section>
+    ${categorias}${semestral}${actividades}${asistencia}`;
+
+  $("formulario").classList.add("oculto");
+  $("ficha").classList.remove("oculto");
+  $("btn-salir").addEventListener("click", salir);
+  window.scrollTo(0, 0);
+}
+
+function salir() {
+  $("ficha").innerHTML = "";
+  $("ficha").classList.add("oculto");
+  $("form-consulta").reset();
+  $("formulario").classList.remove("oculto");
+  $("cedula").focus();
+}
+
+function mostrarError(texto) {
+  const m = $("mensaje");
+  m.textContent = texto;
+  m.classList.remove("oculto");
+}
+
+$("form-consulta").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  $("mensaje").classList.add("oculto");
+  if (!DATOS) return mostrarError("Los datos aún no cargan. Espera un momento e intenta de nuevo.");
+  const boton = $("btn-consultar");
+  boton.disabled = true;
+  boton.textContent = "Buscando…";
+  try {
+    const ficha = await buscarFicha($("cedula").value, $("correo").value);
+    if (ficha) render(ficha);
+    else mostrarError("No encontramos una ficha con esa cédula y ese correo. Revisa ambos datos; si el problema sigue, escribe a tu profesor.");
+  } catch (e) {
+    console.error(e);
+    mostrarError("Ocurrió un error al consultar. Intenta de nuevo o usa otro navegador.");
+  } finally {
+    boton.disabled = false;
+    boton.textContent = "Consultar";
+  }
+});
+
+(async () => {
+  try {
+    const r = await fetch("datos.json", { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    DATOS = await r.json();
+    const c = DATOS.curso;
+    $("titulo-curso").textContent = c.asignatura;
+    $("subtitulo-curso").textContent = `Grupo ${c.grupo} · Semestre ${c.semestre} · Prof. ${c.profesor}`;
+    const fecha = new Date(DATOS.actualizado).toLocaleString("es-PA", { dateStyle: "long", timeStyle: "short" });
+    $("pie").textContent = `Notas actualizadas el ${fecha}. Ante cualquier duda sobre tu calificación, consulta a tu profesor.`;
+  } catch (e) {
+    console.error(e);
+    $("subtitulo-curso").textContent = "No se pudieron cargar las calificaciones.";
+    mostrarError("No se pudieron cargar las calificaciones. Recarga la página en unos minutos.");
+  }
+})();
+</script>
+</body>
+</html>

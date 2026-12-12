@@ -1,2 +1,3 @@
 privado/
 *.xlsx
+__pycache__/
