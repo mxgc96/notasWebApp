@@ -23,8 +23,10 @@ el desglose del examen semestral.
 2. Abre **https://mxgc96.github.io/notasWebApp/actualizar.html** y elige dos archivos:
    - el Excel de calificaciones;
    - la lista de estudiantes (`.xlsx` o `.csv`) con las columnas `CEDULA`, `EMAIL`, `PARTE 1`,
-     `PARTE 2`, `PARTE 3` y `PUNTOS DEL TALLER` (Parte 1 = 30, Parte 2 = 10, Parte 3 = 60,
-     taller = 20 adicionales; el total no pasa de 100).
+     `PARTE 2`, `PARTE 3` y `PUNTOS DEL TALLER`.
+   - En **Puntos máximos del semestral** ajusta cuánto vale cada parte y el taller (por defecto
+     Parte 1 = 30, Parte 2 = 10, Parte 3 = 60 y taller = 3 adicionales; el total no pasa de 100).
+     La página recuerda los últimos valores que usaste.
 3. Revisa el resumen y los avisos, y pulsa **Descargar datos.json**.
 4. Súbelo en https://github.com/mxgc96/notasWebApp/upload/main (arrastrar y *Commit changes*).
    Los estudiantes ven las notas nuevas en uno o dos minutos.
@@ -34,8 +36,10 @@ Los archivos se procesan dentro del navegador: no se envían a ningún servidor.
 También se puede generar desde la terminal (Node 18 o superior, sin instalar nada más):
 
 ```bash
-node scripts/generar_datos.mjs privado/Calificaciones_DLA.xlsx privado/estudiantes.xlsx
+node scripts/generar_datos.mjs privado/Calificaciones_DLA.xlsx privado/estudiantes.xlsx --taller=3
 ```
+
+Opcionales: `--parte1=`, `--parte2=`, `--parte3=` y `--taller=` para los puntos máximos del semestral.
 
 ## Archivos
 

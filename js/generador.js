@@ -8,8 +8,23 @@
 export const ITERACIONES = 250_000;
 const FILA_INICIO = 9;
 const FILA_FIN = 108;
-export const SEMESTRAL_PARTES = [["Parte 1", 30], ["Parte 2", 10], ["Parte 3", 60]];
-export const TALLER_MAX = 20;
+// Puntos máximos del desglose del semestral. Se pueden cambiar en actualizar.html
+// (o con --parte1=, --parte2=, --parte3= y --taller= en el script de terminal).
+export const SEMESTRAL_PREDETERMINADO = { parte1: 30, parte2: 10, parte3: 60, taller: 3 };
+
+/** Completa y valida los máximos del semestral; lanza un error si alguno no es válido. */
+export function maximosSemestral(valores = {}) {
+  const m = { ...SEMESTRAL_PREDETERMINADO };
+  for (const clave of Object.keys(m)) {
+    const v = valores[clave];
+    if (v === undefined || v === null || v === "") continue;
+    const n = Number(String(v).replace(",", "."));
+    const nombre = clave === "taller" ? "del taller" : `de la ${clave.replace("parte", "Parte ")}`;
+    if (!Number.isFinite(n) || n < 0) throw new Error(`Los puntos máximos ${nombre} deben ser un número mayor o igual a 0.`);
+    m[clave] = n;
+  }
+  return m;
+}
 
 // ------------------------------------------------------------ normalización
 export function normalizarCedula(texto) {
@@ -257,7 +272,10 @@ function fechaExcel(serial) {
  * Arma las fichas a partir del Excel de notas y la tabla de estudiantes.
  * Devuelve { curso, fichas: [{cedula, correo, ficha}], resumen, avisos }.
  */
-export function construirFichas(libro, estudiantes) {
+export function construirFichas(libro, estudiantes, opciones = {}) {
+  const maximos = maximosSemestral(opciones.semestral);
+  const partesMax = [["Parte 1", maximos.parte1], ["Parte 2", maximos.parte2], ["Parte 3", maximos.parte3]];
+  const tallerMax = maximos.taller;
   const h = libro.hojas;
   for (const nombre of ["Configuracion", "Estudiantes", "Actividades", "Notas", "Asistencia", "Calculos"]) {
     if (!h[nombre]) throw new Error(`Al Excel le falta la hoja "${nombre}". ¿Es el archivo de calificaciones?`);
@@ -311,6 +329,10 @@ export function construirFichas(libro, estudiantes) {
   }
 
   const fichas = [], resumen = [], avisos = [];
+  const sumaPartes = maximos.parte1 + maximos.parte2 + maximos.parte3;
+  if (Math.abs(sumaPartes - 100) > 0.001) {
+    avisos.push(`Las partes del semestral suman ${sumaPartes} puntos máximos, no 100. Revisa los puntos del semestral.`);
+  }
   const cedulasExcel = new Set();
   for (const [idEst, fe] of Object.entries(filas.est)) {
     const nombre = texto(est.valor(fe, 3));
@@ -367,14 +389,14 @@ export function construirFichas(libro, estudiantes) {
     let semestral = null;
     const tieneDesglose = ["parte1", "parte2", "parte3", "taller"].some((k) => texto(privado[k]) !== "");
     if (tieneDesglose) {
-      const partes = SEMESTRAL_PARTES.map(([n, m], i) => ({ nombre: n, maximo: m, puntos: aNumero(privado[`parte${i + 1}`]) }));
+      const partes = partesMax.map(([n, m], i) => ({ nombre: n, maximo: m, puntos: aNumero(privado[`parte${i + 1}`]) }));
       const taller = aNumero(privado.taller);
       partes.forEach((p) => {
         if (p.puntos !== null && p.puntos > p.maximo) avisos.push(`${nombre}: ${p.nombre} tiene ${p.puntos} de ${p.maximo} posibles`);
       });
-      if (taller !== null && taller > TALLER_MAX) avisos.push(`${nombre}: taller tiene ${taller} de ${TALLER_MAX} posibles`);
+      if (taller !== null && taller > tallerMax) avisos.push(`${nombre}: taller tiene ${taller} de ${tallerMax} posibles`);
       const suma = partes.reduce((s, p) => s + (p.puntos || 0), 0) + (taller || 0);
-      semestral = { partes, taller: { puntos: taller, maximo: TALLER_MAX }, total: redondear(Math.min(100, suma)) };
+      semestral = { partes, taller: { puntos: taller, maximo: tallerMax }, total: redondear(Math.min(100, suma)) };
       if (notaSemestralExcel !== null && Math.abs(semestral.total - notaSemestralExcel) > 0.01) {
         avisos.push(`${nombre}: el desglose del semestral suma ${semestral.total}, pero el Excel dice ${notaSemestralExcel}`);
       }

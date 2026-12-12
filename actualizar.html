@@ -54,6 +54,12 @@
   ol.pasos { padding-left: 20px; }
   ol.pasos li { margin-bottom: 6px; }
   code { background: #eef2f6; padding: 1px 5px; border-radius: 4px; }
+  fieldset.puntos { border: 1px solid var(--borde); border-radius: 10px; padding: 10px 14px 12px; margin: 10px 0 14px; }
+  fieldset.puntos legend { font-weight: 600; padding: 0 4px; }
+  .campos { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 6px; }
+  .campos label { display: flex; flex-direction: column; font-size: .88rem; color: var(--suave); }
+  .campos input { width: 92px; margin-top: 3px; padding: 6px 8px; font-size: 1rem; border: 1px solid #b9c3cf; border-radius: 6px; }
+  #suma-partes { margin: 8px 0 0; font-size: .88rem; }
 </style>
 </head>
 <body>
@@ -85,6 +91,17 @@
       <span class="suave">Excel o CSV con columnas CEDULA, EMAIL, PARTE 1, PARTE 2, PARTE 3 y PUNTOS DEL TALLER.</span><br>
       <input type="file" id="archivo-estudiantes" accept=".xlsx,.csv,.txt">
     </label>
+    <fieldset class="puntos">
+      <legend>Puntos máximos del semestral</legend>
+      <span class="suave">Cuánto vale cada parte del desglose. Se recuerdan para la próxima vez.</span>
+      <div class="campos">
+        <label>Parte 1 <input type="number" id="max-parte1" min="0" step="any" inputmode="decimal"></label>
+        <label>Parte 2 <input type="number" id="max-parte2" min="0" step="any" inputmode="decimal"></label>
+        <label>Parte 3 <input type="number" id="max-parte3" min="0" step="any" inputmode="decimal"></label>
+        <label>Taller (adicional) <input type="number" id="max-taller" min="0" step="any" inputmode="decimal"></label>
+      </div>
+      <p id="suma-partes" class="suave"></p>
+    </fieldset>
     <button id="btn-generar" disabled>Generar y revisar</button>
     <div id="error" class="mensaje error oculto" role="alert"></div>
     <progress id="progreso" class="oculto" value="0" max="1"></progress>
@@ -118,7 +135,7 @@
 </main>
 
 <script type="module">
-import { leerExcel, leerTablaEstudiantes, construirFichas, cifrarFichas } from "./js/generador.js";
+import { leerExcel, leerTablaEstudiantes, construirFichas, cifrarFichas, SEMESTRAL_PREDETERMINADO } from "./js/generador.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -136,6 +153,28 @@ function actualizarBoton() {
 $("archivo-notas").addEventListener("change", actualizarBoton);
 $("archivo-estudiantes").addEventListener("change", actualizarBoton);
 
+// Puntos máximos del semestral: valores guardados en este navegador o los predeterminados.
+const CLAVES = ["parte1", "parte2", "parte3", "taller"];
+const GUARDADO = "notasWebApp.maximosSemestral";
+let guardados = {};
+try { guardados = JSON.parse(localStorage.getItem(GUARDADO) || "{}"); } catch { guardados = {}; }
+for (const k of CLAVES) $(`max-${k}`).value = guardados[k] ?? SEMESTRAL_PREDETERMINADO[k];
+const leerMaximos = () => Object.fromEntries(CLAVES.map((k) => [k, $(`max-${k}`).value]));
+function mostrarSuma() {
+  const suma = ["parte1", "parte2", "parte3"].reduce((s, k) => s + (Number($(`max-${k}`).value) || 0), 0);
+  $("suma-partes").textContent = `Las partes suman ${Math.round(suma * 100) / 100} de 100` +
+    (Math.abs(suma - 100) > 0.001 ? " ⚠ deberían sumar 100." : ". El taller se suma aparte, sin pasar de 100.");
+}
+for (const k of CLAVES) {
+  $(`max-${k}`).addEventListener("input", () => {
+    mostrarSuma();
+    try { localStorage.setItem(GUARDADO, JSON.stringify(leerMaximos())); } catch {}
+    $("paso-revisar").classList.add("oculto");
+    $("paso-publicar").classList.add("oculto");
+  });
+}
+mostrarSuma();
+
 $("btn-generar").addEventListener("click", async () => {
   const boton = $("btn-generar");
   boton.disabled = true;
@@ -147,7 +186,7 @@ $("btn-generar").addEventListener("click", async () => {
     const lista = $("archivo-estudiantes").files[0];
     const libro = await leerExcel(await notas.arrayBuffer());
     const estudiantes = await leerTablaEstudiantes(await lista.arrayBuffer(), lista.name);
-    const { curso, fichas, resumen, avisos } = construirFichas(libro, estudiantes);
+    const { curso, fichas, resumen, avisos } = construirFichas(libro, estudiantes, { semestral: leerMaximos() });
     progreso.classList.remove("oculto");
     const datos = await cifrarFichas(curso, fichas, (hechas, total) => { progreso.max = total; progreso.value = hechas; });
     resultado = { datos, resumen, avisos };
