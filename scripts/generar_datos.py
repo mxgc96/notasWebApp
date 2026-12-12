@@ -40,6 +40,7 @@ SEMESTRAL = PRIVADO / "semestral.csv"
 SALIDA = RAIZ / "datos.json"
 
 ITERACIONES = 250_000
+AVISOS = []  # avisos que se acumulan mientras se generan las fichas
 FILA_INICIO, FILA_FIN = 9, 108  # filas de estudiantes en todas las hojas
 
 # Puntos máximos del desglose del semestral.
@@ -126,6 +127,7 @@ def leer_actividades(libro, categorias):
         actividades.append({
             "id": texto(aid),
             "nombre": texto(nombre),
+            "cid": texto(cid),
             "categoria": nombres_cat.get(texto(cid), texto(cid)),
             "fecha": fecha_txt(fecha),
             "maximo": numero(maximo),
@@ -191,6 +193,7 @@ def ficha_estudiante(libro, conf, actividades, est_id, filas, sem_csv):
     # Detalle de actividades (hoja Notas, fila 8 tiene los ID ACT###).
     col_por_act = {texto(notas.cell(8, k).value): k for k in range(3, notas.max_column + 1)}
     detalle = []
+    nota_semestral_excel = None
     for act in actividades:
         valor = notas.cell(fn, col_por_act[act["id"]]).value if fn and act["id"] in col_por_act else None
         maximo = act["maximo"]
@@ -204,6 +207,8 @@ def ficha_estudiante(libro, conf, actividades, est_id, filas, sem_csv):
             puntos, nota, estado = texto(valor), None, "En revisión"
         detalle.append({**{k: act[k] for k in ("nombre", "categoria", "fecha", "maximo")},
                         "puntos": puntos, "nota": nota, "estado": estado})
+        if act["cid"] == "SEMEST.":
+            nota_semestral_excel = nota
 
     # Registro de asistencia por sesión.
     registro = []
@@ -224,6 +229,9 @@ def ficha_estudiante(libro, conf, actividades, est_id, filas, sem_csv):
             "taller": {"puntos": taller, "maximo": TALLER_MAX},
             "total": round(min(100, suma), 2),
         }
+        if nota_semestral_excel is not None and abs(semestral["total"] - nota_semestral_excel) > 0.01:
+            AVISOS.append(f"Semestral no cuadra para {texto(c(est, fe, 'C'))}: desglose {semestral['total']}"
+                          f" vs. Excel {nota_semestral_excel}")
 
     return {
         "nombre": texto(c(est, fe, "C")),
@@ -280,7 +288,7 @@ def main():
     semestral = leer_csv(SEMESTRAL, obligatorio=False)
 
     sal = os.urandom(16)
-    registros, avisos = {}, []
+    registros, avisos = {}, AVISOS
     est = libro["Estudiantes"]
     for est_id, fila in filas["Estudiantes"].items():
         nombre, cedula = texto(est.cell(fila, 3).value), texto(est.cell(fila, 2).value)
