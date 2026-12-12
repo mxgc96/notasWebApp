@@ -135,7 +135,7 @@
 </main>
 
 <script type="module">
-import { leerExcel, leerTablaEstudiantes, construirFichas, cifrarFichas, SEMESTRAL_PREDETERMINADO } from "./js/generador.js";
+import { leerExcel, leerTablaEstudiantes, construirFichas, cifrarFichas, SEMESTRAL_PREDETERMINADO } from "./js/generador.js?v=2";
 
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);

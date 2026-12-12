@@ -48,6 +48,6 @@ Opcionales: `--parte1=`, `--parte2=`, `--parte3=` y `--taller=` para los puntos 
 | `index.html` | Página de consulta para los estudiantes. |
 | `actualizar.html` | Página del profesor para generar `datos.json` desde el Excel. |
 | `datos.json` | Fichas cifradas que lee la página de consulta. |
-| `js/generador.js` | Lógica compartida: lee el Excel, arma las fichas y las cifra. |
+| `js/generador.js` | Lógica compartida: lee el Excel, arma las fichas y las cifra. Si lo cambias, sube el número `?v=` con que lo importan `index.html` y `actualizar.html`, para que los navegadores no usen una copia vieja. |
 | `scripts/generar_datos.mjs` | Lo mismo que `actualizar.html`, desde la terminal. |
 | `privado/` | Excel y listas con datos personales. **No se sube.** |
